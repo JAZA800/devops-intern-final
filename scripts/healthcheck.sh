@@ -1,5 +1,4 @@
-#!/bin/sh
-# shellcheck disable=SC3040
+#!/usr/bin/env bash
 set -euo pipefail
 
 url="${1:-http://localhost:8080}"
