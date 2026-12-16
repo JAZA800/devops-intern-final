@@ -175,3 +175,29 @@ ID        Node ID   Task Group  Version  Desired  Status   Created   Modified
 ```
 
 ![Nomad job](docs/screenshots/nomad-job.png)
+
+Consul health check:
+
+```console
+$ curl -s http://127.0.0.1:8500/v1/health/checks/nginx-app
+[
+    {
+        "Node": "fedora",
+        "CheckID": "_nomad-check-20ebe69f0a18f1c8f466924b29635811e162472de04cbef7fd302c24711e621d",
+        "Name": "service: \"nginx-app\" check",
+        "Status": "passing",
+        "Notes": "",
+        "Output": "HTTP GET http://127.0.0.1:30853/healthz: 200 OK Output: ok\n",
+        "ServiceID": "_nomad-task-274c53e4-446e-b8cf-8b1a-ec2eb860bc20-group-web-nginx-app-http",
+        "ServiceName": "nginx-app",
+        "ServiceTags": [],
+        "Type": "http",
+        "Interval": "10s",
+        "Timeout": "2s",
+        "ExposedPort": 0,
+        "Definition": {},
+        "CreateIndex": 35,
+        "ModifyIndex": 36
+    }
+]
+```
