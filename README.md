@@ -31,3 +31,53 @@ Running
 $ ./scripts/healthcheck.sh
 FAIL: http://localhost:8080 returned HTTP 000 (expected 200)
 ```
+
+## Task 3: Containerisation
+
+```bash
+docker build --build-arg BUILD_SHA=$(git rev-parse --short HEAD) -t devops-nginx:local app/
+docker run -d --name web -p 8080:8080 devops-nginx:local
+```
+
+```console
+$ docker images devops-nginx
+IMAGE                ID             DISK USAGE   CONTENT SIZE   EXTRA
+devops-nginx:local   30263e9c9f9b       20.1MB         5.45MB   U    
+$ curl -i http://localhost:8080/
+HTTP/1.1 200 OK
+Server: nginx/1.27.5
+Date: Wed, 16 Dec 2026 10:42:09 GMT
+Content-Type: text/html
+Content-Length: 255
+Last-Modified: Wed, 16 Dec 2026 10:37:37 GMT
+Connection: keep-alive
+ETag: "6b2269f1-ff"
+Accept-Ranges: bytes
+
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>DevOps Intern Final</title></head>
+<body>
+  <h1>DevOps Intern Final Assessment</h1>
+  <p>Name: Jaza Saifi</p>
+  <p>Assessment date: 2026-12-16</p>
+  <p>Build: fbd166a</p>
+</body>
+</html>
+$ curl -i http://localhost:8080/healthz
+HTTP/1.1 200 OK
+Server: nginx/1.27.5
+Date: Wed, 16 Dec 2026 10:42:09 GMT
+Content-Type: text/plain
+Content-Length: 3
+Connection: keep-alive
+
+ok
+$ ./scripts/healthcheck.sh
+OK: http://localhost:8080 returned HTTP 200
+```
+
+## Troubleshooting
+
+- Health check returned 403: Jenkins was using port 8080. Fixed with `sudo systemctl stop jenkins`.
+- `docker run` reported that the name `web` was already in use. Fixed with `docker rm -f web`.
