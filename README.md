@@ -1,3 +1,5 @@
+[![CI](https://github.com/JAZA800/devops-intern-final/actions/workflows/ci.yml/badge.svg)](https://github.com/JAZA800/devops-intern-final/actions/workflows/ci.yml)
+
 # DevOps Intern Final Assessment
 
 ## Task 2: Linux scripting
