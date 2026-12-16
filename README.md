@@ -1,3 +1,5 @@
+[![CI](https://github.com/JAZA800/devops-intern-final/actions/workflows/ci.yml/badge.svg)](https://github.com/JAZA800/devops-intern-final/actions/workflows/ci.yml)
+
 # DevOps Intern Final Assessment
 
 ## Task 2: Linux scripting
@@ -81,3 +83,4 @@ OK: http://localhost:8080 returned HTTP 200
 
 - Health check returned 403: Jenkins was using port 8080. Fixed with `sudo systemctl stop jenkins`.
 - `docker run` reported that the name `web` was already in use. Fixed with `docker rm -f web`.
+- CI test job failed because `dash` on Ubuntu rejected `pipefail`. Fixed by running the scripts with Bash.
