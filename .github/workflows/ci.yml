@@ -1,0 +1,77 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/jaza800/devops-intern-final
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - name: ShellCheck
+        run: shellcheck scripts/*.sh
+      - name: Hadolint
+        run: docker run --rm -i hadolint/hadolint:v2.12.0 < app/Dockerfile
+
+  build:
+    needs: lint
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build image
+        run: docker build --build-arg BUILD_SHA=${{ github.sha }} -t "$IMAGE:${{ github.sha }}" app/
+      - name: Save image
+        run: docker save "$IMAGE:${{ github.sha }}" -o image.tar
+      - uses: actions/upload-artifact@v6
+        with:
+          name: image
+          path: image.tar
+
+  test:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v7
+        with:
+          name: image
+      - name: Start container
+        run: |
+          docker load -i image.tar
+          docker run -d --name web -p 8080:8080 "$IMAGE:${{ github.sha }}"
+      - name: Wait for readiness
+        run: |
+          for _ in $(seq 1 30); do
+            curl -fs http://localhost:8080/healthz && break
+            sleep 1
+          done
+      - name: Health check
+        run: ./scripts/healthcheck.sh http://localhost:8080
+
+  publish:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      packages: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: image
+      - name: Log in to GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: Push image
+        run: |
+          docker load -i image.tar
+          docker tag "$IMAGE:${{ github.sha }}" "$IMAGE:latest"
+          docker push "$IMAGE:${{ github.sha }}"
+          docker push "$IMAGE:latest"
