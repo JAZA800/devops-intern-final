@@ -84,3 +84,94 @@ OK: http://localhost:8080 returned HTTP 200
 - Health check returned 403: Jenkins was using port 8080. Fixed with `sudo systemctl stop jenkins`.
 - `docker run` reported that the name `web` was already in use. Fixed with `docker rm -f web`.
 - CI test job failed because `dash` on Ubuntu rejected `pipefail`. Fixed by running the scripts with Bash.
+
+## Task 5: Nomad deployment
+
+Start the agents in separate terminals: `consul agent -dev` and `sudo nomad agent -dev`.
+
+```console
+$ TAG=d390182616f4769be0748dd635fce2e368b1bc11
+$ nomad job validate -var="image_tag=$TAG" nomad/nginx-app.nomad.hcl
+Job Warnings:
+1 warning:
+
+* group "web" defines services, but neither the group nor any of its tasks have shutdown_delay set
+
+Job validation successful
+$ nomad job plan -var="image_tag=$TAG" nomad/nginx-app.nomad.hcl
+Job: "nginx-app"
+Task Group: "web" (1 ignore)
+  Task: "nginx"
+
+Scheduler dry-run:
+- All tasks successfully allocated.
+
+Job Warnings:
+1 warning:
+
+* group "web" defines services, but neither the group nor any of its tasks have shutdown_delay set
+
+Job Modify Index: 11
+To submit the job with version verification run:
+
+nomad job run -check-index 11 -var="image_tag=d390182616f4769be0748dd635fce2e368b1bc11" nomad/nginx-app.nomad.hcl
+
+When running the job with the check-index flag, the job will only be run if the
+job modify index given matches the server-side version. If the index has
+changed, another user has modified the job and the plan's results are
+potentially invalid.
+$ nomad job run -var="image_tag=$TAG" nomad/nginx-app.nomad.hcl
+Job Warnings:
+1 warning:
+
+* group "web" defines services, but neither the group nor any of its tasks have shutdown_delay set
+
+==> 2026-12-16T16:35:29+05:30: Monitoring evaluation "301a0264"
+    2026-12-16T16:35:29+05:30: Evaluation triggered by job "nginx-app"
+    2026-12-16T16:35:29+05:30: Evaluation within deployment: "93663404"
+    2026-12-16T16:35:29+05:30: Evaluation status changed: "pending" -> "complete"
+==> 2026-12-16T16:35:29+05:30: Evaluation "301a0264" finished with status "complete"
+==> 2026-12-16T16:35:29+05:30: Monitoring deployment "93663404"
+    
+2026-12-16T16:35:29+05:30
+ID          = 93663404
+Job ID      = nginx-app
+Job Version = 0
+Status      = successful
+Description = Deployment completed successfully
+
+Deployed
+Task Group  Auto Revert  Desired  Placed  Healthy  Unhealthy  Progress Deadline
+web         true         1        1       1        0          2026-12-16T16:42:39+05:30
+$ nomad job status nginx-app
+ID            = nginx-app
+Name          = nginx-app
+Submit Date   = 2026-12-16T16:32:22+05:30
+Type          = service
+Priority      = 50
+Datacenters   = dc1
+Namespace     = default
+Node Pool     = default
+Status        = running
+Periodic      = false
+Parameterized = false
+
+Summary
+Task Group  Queued  Starting  Running  Failed  Complete  Lost  Unknown
+web         0       0         1        0       0         0     0
+
+Latest Deployment
+ID          = 93663404
+Status      = successful
+Description = Deployment completed successfully
+
+Deployed
+Task Group  Auto Revert  Desired  Placed  Healthy  Unhealthy  Progress Deadline
+web         true         1        1       1        0          2026-12-16T16:42:39+05:30
+
+Allocations
+ID        Node ID   Task Group  Version  Desired  Status   Created   Modified
+274c53e4  38edf323  web         0        run      running  3m6s ago  2m49s ago
+```
+
+![Nomad job](docs/screenshots/nomad-job.png)
