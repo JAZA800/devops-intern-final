@@ -2,6 +2,47 @@
 
 # DevOps Intern Final Assessment
 
+**Author:** Jaza Saifi
+**Submission date:** 2026-12-17
+
+## Architecture
+
+```
+GitHub source -> GitHub Actions (lint, build, test, publish) -> GHCR
+GHCR -> Nomad (Docker driver) <- health checks -- Consul
+Nomad container logs -> Promtail -> Loki -> Grafana
+```
+
+## Prerequisites (versions used)
+
+```
+Docker version 29.10.1, build c48360f
+Docker Compose version v5.8.1
+Nomad v2.1.1
+Consul v2.1.1
+version: 0.11.0
+```
+
+## Quick Start
+
+Needs curl and permission to run Docker. Ports 3000 and 3100 must be free.
+Run each agent in its own terminal.
+
+```bash
+git clone https://github.com/JAZA800/devops-intern-final.git
+cd devops-intern-final
+consul agent -dev        # terminal 2
+sudo nomad agent -dev    # terminal 3
+nomad job run -var="image_tag=$(git rev-parse HEAD)" nomad/nginx-app.nomad.hcl
+./scripts/healthcheck.sh "http://$(nomad alloc status -t '{{with index .AllocatedResources.Shared.Ports 0}}{{.HostIP}}:{{.Value}}{{end}}' $(nomad job allocs -t '{{with index . 0}}{{.ID}}{{end}}' nginx-app))"
+docker compose -f monitoring/docker-compose.yaml up -d
+```
+
+## Task 1: Source control
+
+Work was done on `feature/*` branches and merged into `main` through self-reviewed pull requests, using conventional commit messages. The final state is tagged `v1.0.0`.
+
+
 ## Task 2: Linux scripting
 
 ```console
@@ -79,11 +120,12 @@ $ ./scripts/healthcheck.sh
 OK: http://localhost:8080 returned HTTP 200
 ```
 
-## Troubleshooting
 
-- Health check returned 403: Jenkins was using port 8080. Fixed with `sudo systemctl stop jenkins`.
-- `docker run` reported that the name `web` was already in use. Fixed with `docker rm -f web`.
-- CI test job failed because `dash` on Ubuntu rejected `pipefail`. Fixed by running the scripts with Bash.
+## Task 4: Continuous integration
+
+`.github/workflows/ci.yml` runs lint, build and test on pushes and pull requests to `main`. Pushes to `main` also publish the image to `ghcr.io/jaza800/devops-intern-final`, tagged with the commit SHA and `latest`.
+
+![CI pipeline](docs/screenshots/ci-pipeline.png)
 
 ## Task 5: Nomad deployment
 
@@ -207,3 +249,17 @@ $ curl -s http://127.0.0.1:8500/v1/health/checks/nginx-app
 See [monitoring/loki_setup.md](monitoring/loki_setup.md).
 
 ![Grafana Explore](docs/screenshots/grafana-loki.png)
+
+## Troubleshooting
+
+- Health check returned 403: Jenkins was using port 8080. Fixed with `sudo systemctl stop jenkins`.
+- `docker run` reported that the name `web` was already in use. Fixed with `docker rm -f web`.
+- CI test job failed because `dash` on Ubuntu rejected `pipefail`. Fixed by running the scripts with Bash.
+
+## Known limitations
+
+- Consul and Nomad run in single-node dev mode without ACLs or TLS, and lose state on restart.
+- The scripts run with Bash because `pipefail` failed under `dash`.
+- The application files were written for this project, not forked from an existing repository.
+- Grafana allows anonymous admin access, for local use only.
+- Promtail is end-of-life; Grafana Alloy would replace it.
