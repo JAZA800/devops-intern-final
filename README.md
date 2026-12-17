@@ -244,6 +244,12 @@ $ curl -s http://127.0.0.1:8500/v1/health/checks/nginx-app
 ]
 ```
 
+## Task 6: Log aggregation
+
+See [monitoring/loki_setup.md](monitoring/loki_setup.md).
+
+![Grafana Explore](docs/screenshots/grafana-loki.png)
+
 ## Troubleshooting
 
 - Health check returned 403: Jenkins was using port 8080. Fixed with `sudo systemctl stop jenkins`.
